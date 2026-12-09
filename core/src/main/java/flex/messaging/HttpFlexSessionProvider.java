@@ -42,8 +42,21 @@ public class HttpFlexSessionProvider extends AbstractFlexSessionProvider {
      * @return A <tt>HttpFlexSession</tt>.
      */
     public HttpFlexSession getOrCreateSession(HttpServletRequest request) {
+        return getOrCreateSession(request.getSession(true));
+    }
+
+    /**
+     * Factory method to get the existing <tt>HttpFlexSession</tt> for an <tt>HttpSession</tt>,
+     * or create and return a new <code>HttpFlexSession</code> if necessary.
+     * Used by connections that are not serviced as servlet requests, such as WebSockets, which
+     * share the <tt>HttpSession</tt> of the request that opened them.
+     * Not intended for public use.
+     *
+     * @param httpSession The <tt>HttpSession</tt> to wrap.
+     * @return A <tt>HttpFlexSession</tt>.
+     */
+    public HttpFlexSession getOrCreateSession(HttpSession httpSession) {
         HttpFlexSession flexSession;
-        HttpSession httpSession = request.getSession(true);
 
         if (!HttpFlexSession.isHttpSessionListener && !HttpFlexSession.warnedNoEventRedispatch) {
             HttpFlexSession.warnedNoEventRedispatch = true;
