@@ -20,6 +20,7 @@ import flex.messaging.io.MessageIOConstants;
 import flex.messaging.messages.MessagePerformanceInfo;
 
 import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.io.Serializable;
 
 /**
@@ -31,6 +32,12 @@ public class ActionContext implements Serializable {
     private ActionMessage requestMessage;
     private ActionMessage responseMessage;
     private ByteArrayOutputStream outBuffer;
+
+    /**
+     * The serialized request, when it doesn't come from the current HttpServletRequest (WebSocket frames).
+     */
+    private transient InputStream requestInput;
+    private int requestLength;
 
     private int status;
     private int version;
@@ -113,6 +120,29 @@ public class ActionContext implements Serializable {
 
     public void setResponseMessage(ActionMessage responseMessage) {
         this.responseMessage = responseMessage;
+    }
+
+    /**
+     * Sets the serialized request to read, for requests that don't arrive as an HttpServletRequest.
+     * When unset, the request is read from the current HttpServletRequest.
+     *
+     * @param input  The serialized AMF request.
+     * @param length The request's length in bytes.
+     */
+    public void setRequestInput(InputStream input, int length) {
+        requestInput = input;
+        requestLength = length;
+    }
+
+    /**
+     * @return The serialized request set by {@link #setRequestInput}, or null to read the current HttpServletRequest.
+     */
+    public InputStream getRequestInput() {
+        return requestInput;
+    }
+
+    public int getRequestLength() {
+        return requestLength;
     }
 
     public void setResponseOutput(ByteArrayOutputStream out) {

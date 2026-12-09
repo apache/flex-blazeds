@@ -16,6 +16,7 @@
  */
 package flex.messaging.endpoints.amf;
 
+import flex.messaging.endpoints.AbstractEndpoint;
 import flex.messaging.endpoints.BaseHTTPEndpoint;
 import flex.messaging.io.amf.ASObject;
 import flex.messaging.io.amf.ActionContext;
@@ -62,9 +63,13 @@ public class LegacyFilter extends AMFFilter {
     public static final String LEGACY_SECURITY_PRINCIPAL = "userid";
     public static final String LEGACY_SECURITY_CREDENTIALS = "password";
 
-    private BaseHTTPEndpoint endpoint;
+    private AbstractEndpoint endpoint;
 
     public LegacyFilter(BaseHTTPEndpoint endpoint) {
+        this((AbstractEndpoint) endpoint);
+    }
+
+    public LegacyFilter(AbstractEndpoint endpoint) {
         this.endpoint = endpoint;
     }
 

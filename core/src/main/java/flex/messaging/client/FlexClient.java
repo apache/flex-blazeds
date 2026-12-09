@@ -509,7 +509,8 @@ public class FlexClient extends TimeoutAbstractObject implements FlexSessionList
 
         // Close any registered push handlers.
         if (endpointPushHandlers != null && !endpointPushHandlers.isEmpty()) {
-            for (EndpointPushHandler handler : endpointPushHandlers.values()) {
+            // Iterate over a copy: handlers unregister themselves as they close.
+            for (EndpointPushHandler handler : new ArrayList<EndpointPushHandler>(endpointPushHandlers.values())) {
                 handler.close(true /* notify Channel of disconnect */);
             }
             endpointPushHandlers = null;
@@ -1228,7 +1229,7 @@ public class FlexClient extends TimeoutAbstractObject implements FlexSessionList
             if (endpointPushHandlers == null)
                 return; // No-op.
 
-            if (endpointPushHandlers.get(endpointId).equals(handler))
+            if (handler.equals(endpointPushHandlers.get(endpointId)))
                 endpointPushHandlers.remove(endpointId);
         }
     }

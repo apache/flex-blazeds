@@ -116,32 +116,40 @@ public class SerializationFilter extends AMFFilter {
             // Deserialize the input stream into an "ActionMessage" object.
             MessageDeserializer deserializer = sc.newMessageDeserializer();
 
-            // Set up the deserialization context
-            HttpServletRequest req = FlexContext.getHttpRequest();
-            InputStream in = req.getInputStream();
+            // Set up the deserialization context: the request comes either with the context
+            // (WebSocket frames) or as the current HttpServletRequest
+            InputStream in = context.getRequestInput();
+            int reqLen;
 
-            // Determine whether the request is coming from a Javascript client.
-            // If so, convert stream from UTF-8 to raw hex before AMF deserialization.
-            String contentType = req.getContentType();
-            boolean jsClient = (contentType != null && contentType.startsWith(MessageIOConstants.CONTENT_TYPE_PLAIN));
-            if (jsClient) {
-                ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-                BufferedReader reader = new BufferedReader(new InputStreamReader(in, UTF8_CHARSET));
-                int currentByte = -1;
-                while ((currentByte = reader.read()) != -1) {
-                    if (currentByte == 256)
-                        currentByte = 0;
-                    outputStream.write(currentByte);
+            if (in != null) {
+                reqLen = context.getRequestLength();
+            } else {
+                HttpServletRequest req = FlexContext.getHttpRequest();
+                in = req.getInputStream();
+                reqLen = req.getContentLength();
+
+                // Determine whether the request is coming from a Javascript client.
+                // If so, convert stream from UTF-8 to raw hex before AMF deserialization.
+                String contentType = req.getContentType();
+                boolean jsClient = (contentType != null && contentType.startsWith(MessageIOConstants.CONTENT_TYPE_PLAIN));
+                if (jsClient) {
+                    ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+                    BufferedReader reader = new BufferedReader(new InputStreamReader(in, UTF8_CHARSET));
+                    int currentByte = -1;
+                    while ((currentByte = reader.read()) != -1) {
+                        if (currentByte == 256)
+                            currentByte = 0;
+                        outputStream.write(currentByte);
+                    }
+
+                    if (outputStream.size() > 0)
+                        in = new ByteArrayInputStream(outputStream.toByteArray());
                 }
-
-                if (outputStream.size() > 0)
-                    in = new ByteArrayInputStream(outputStream.toByteArray());
             }
 
             deserializer.initialize(sc, in, debugTrace);
 
             // record the length of the input stream for performance metrics
-            int reqLen = FlexContext.getHttpRequest().getContentLength();
             context.setDeserializedBytes(reqLen);
 
             // set up the incoming MPI info if it is enabled
